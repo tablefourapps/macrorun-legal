@@ -8,3 +8,7 @@ Static site for [macrorun.tablefourapps.com](https://macrorun.tablefourapps.com)
 
 - `docs/store/terms.html` → `terms/index.html`
 - `docs/store/privacy.html` → `privacy/index.html`
+
+## Checks
+
+`node scripts/check-site.mjs` checks page structure, internal links and anchors, charset and viewport tags, that the Privacy and Terms effective dates match, and that `CNAME` is the GitHub Pages host. It does not judge legal wording.
