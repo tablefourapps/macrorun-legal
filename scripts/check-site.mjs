@@ -148,19 +148,16 @@ export function checkSite(dir = root) {
     }
   }
 
-  let cname;
   try {
-    cname = readFileSync(join(dir, "CNAME"), "utf8");
+    const host = readFileSync(join(dir, "CNAME"), "utf8").trim();
+    if (host !== EXPECTED_HOST) {
+      problems.push(`CNAME is "${host}", expected ${EXPECTED_HOST}`);
+    }
+    if (host.includes("/") || host.includes(" ")) {
+      problems.push("CNAME must be a single hostname");
+    }
   } catch {
     problems.push("missing CNAME");
-    cname = "";
-  }
-  const host = cname.trim();
-  if (cname && host !== EXPECTED_HOST) {
-    problems.push(`CNAME is "${host}", expected ${EXPECTED_HOST}`);
-  }
-  if (cname && (host.includes("/") || host.includes(" "))) {
-    problems.push("CNAME must be a single hostname");
   }
   return problems;
 }
@@ -208,6 +205,15 @@ function selfTest() {
     assert(problems.some((p) => p.includes("effective dates differ")), `dates: ${problems.join(" | ")}`);
     assert(problems.some((p) => p.includes("#nope")), `anchor: ${problems.join(" | ")}`);
     assert(problems.some((p) => p.includes("/missing/")), `route: ${problems.join(" | ")}`);
+    assert(!problems.some((p) => p.includes("CNAME")), "valid CNAME accepted");
+
+    const cnamePath = join(dir, "CNAME");
+    for (const contents of ["", " \n", "wrong.example\n"]) {
+      writeFileSync(cnamePath, contents);
+      assert(checkSite(dir).some((p) => p.startsWith("CNAME is ")), `invalid CNAME: ${JSON.stringify(contents)}`);
+    }
+    rmSync(cnamePath);
+    assert(checkSite(dir).includes("missing CNAME"), "missing CNAME rejected");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
